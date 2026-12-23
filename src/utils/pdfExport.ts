@@ -311,8 +311,69 @@ export async function exportAnnotatedPdf(
 }
 
 export function buildEditedFilename(originalFilename: string): string {
-  const baseName = originalFilename.replace(/\.pdf$/i, '') || 'documento';
+  const baseName = originalFilename.replace(/\.(pdf|png|jpe?g|webp|html?)$/i, '') || 'documento';
   return `${baseName}_editado.pdf`;
+}
+
+/**
+ * Convierte cualquier imagen (PNG/JPEG/WebP) + anotaciones vectoriales en un PDF de 1 página.
+ */
+export async function exportImageWithAnnotationsToPdf(
+  imageBytes: Uint8Array,
+  mimeType: string,
+  width: number,
+  height: number,
+  annotations: PageAnnotation[]
+): Promise<Uint8Array> {
+  const outDoc = await PDFDocument.create();
+  const isJpeg = /jpe?g/i.test(mimeType);
+  const embedded = isJpeg
+    ? await outDoc.embedJpg(imageBytes.slice())
+    : await outDoc.embedPng(imageBytes.slice());
+
+  const page = outDoc.addPage([width, height]);
+  page.drawImage(embedded, { x: 0, y: 0, width, height });
+
+  const needsTextFont = annotations.some((a) => a.kind === 'text');
+  const fonts = needsTextFont
+    ? {
+        regular: await outDoc.embedFont(StandardFonts.Helvetica),
+        bold: await outDoc.embedFont(StandardFonts.HelveticaBold),
+      }
+    : ({} as { regular: PDFFont; bold: PDFFont });
+
+  const box = { x: 0, y: 0, width, height };
+  for (const ann of annotations) {
+    drawAnnotationOnPage(page, ann, width, height, box, 0, fonts);
+  }
+
+  return await outDoc.save();
+}
+
+/**
+ * Exporta únicamente la capa de anotaciones sobre una hoja en blanco (útil para páginas web).
+ */
+export async function exportAnnotationsLayerToPdf(
+  width: number,
+  height: number,
+  annotations: PageAnnotation[]
+): Promise<Uint8Array> {
+  const outDoc = await PDFDocument.create();
+  const page = outDoc.addPage([width, height]);
+  const needsTextFont = annotations.some((a) => a.kind === 'text');
+  const fonts = needsTextFont
+    ? {
+        regular: await outDoc.embedFont(StandardFonts.Helvetica),
+        bold: await outDoc.embedFont(StandardFonts.HelveticaBold),
+      }
+    : ({} as { regular: PDFFont; bold: PDFFont });
+
+  const box = { x: 0, y: 0, width, height };
+  for (const ann of annotations) {
+    drawAnnotationOnPage(page, ann, width, height, box, 0, fonts);
+  }
+
+  return await outDoc.save();
 }
 
 /**

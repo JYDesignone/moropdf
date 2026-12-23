@@ -25,6 +25,7 @@ import { PdfPageCanvas } from './PdfPageCanvas';
 interface PdfViewerProps {
   pdfBytes: Uint8Array;
   scale: number;
+  shouldAutoFit: boolean;
   fitWidthSignal: number;
   scrollToPageRequest: { page: number; nonce: number } | null;
   activeTool: ToolType;
@@ -34,21 +35,25 @@ interface PdfViewerProps {
   shapeSettings: ShapeSettings;
   textSettings: TextSettings;
   stylusOnly: boolean;
+  autoBeautify: boolean;
   annotations: AnnotationsByPage;
   onDocumentLoaded: (doc: PDFDocumentProxy, pages: PageMetrics[]) => void;
+  onAutoFitted: () => void;
   onCurrentPageChange: (page: number) => void;
   onScaleChange: (nextScale: number) => void;
   onSelectAnnotation: (ref: SelectedAnnotationRef) => void;
   onAddAnnotation: (pageNumber: number, annotation: PageAnnotation) => void;
   onUpdateAnnotation: (pageNumber: number, annotation: PageAnnotation) => void;
   onReplacePageAnnotations: (pageNumber: number, next: PageAnnotation[]) => void;
+  onStrokeBeautified?: (label: string) => void;
   onCaptured: (result: CaptureResult) => void;
-  onFileDropped: (file: File) => void;
+  onFilesDropped: (files: File[]) => void;
 }
 
 export function PdfViewer({
   pdfBytes,
   scale,
+  shouldAutoFit,
   fitWidthSignal,
   scrollToPageRequest,
   activeTool,
@@ -58,16 +63,19 @@ export function PdfViewer({
   shapeSettings,
   textSettings,
   stylusOnly,
+  autoBeautify,
   annotations,
   onDocumentLoaded,
+  onAutoFitted,
   onCurrentPageChange,
   onScaleChange,
   onSelectAnnotation,
   onAddAnnotation,
   onUpdateAnnotation,
   onReplacePageAnnotations,
+  onStrokeBeautified,
   onCaptured,
-  onFileDropped,
+  onFilesDropped,
 }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pageElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
@@ -132,16 +140,19 @@ export function PdfViewer({
         setPages(metricsList);
         setVisiblePages(new Set([1, 2, 3]));
         onDocumentLoaded(doc, metricsList);
-        onCurrentPageChange(1);
 
-        requestAnimationFrame(() => {
-          const container = containerRef.current;
-          if (container && metricsList.length > 0) {
-            const availableWidth = Math.max(280, container.clientWidth - 48);
-            const fit = Math.min(1.6, Math.max(0.45, availableWidth / metricsList[0].baseWidth));
-            onScaleChange(Number(fit.toFixed(2)));
-          }
-        });
+        if (shouldAutoFit) {
+          onCurrentPageChange(1);
+          requestAnimationFrame(() => {
+            const container = containerRef.current;
+            if (container && metricsList.length > 0) {
+              const availableWidth = Math.max(280, container.clientWidth - 48);
+              const fit = Math.min(1.6, Math.max(0.45, availableWidth / metricsList[0].baseWidth));
+              onScaleChange(Number(fit.toFixed(2)));
+              onAutoFitted();
+            }
+          });
+        }
       } catch (err) {
         if (!cancelled) {
           console.error('Error al cargar el PDF:', err);
@@ -238,8 +249,9 @@ export function PdfViewer({
     const handleWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      const delta = e.deltaY > 0 ? -0.1 : 0.1;
-      onScaleChange(Number(Math.min(3, Math.max(0.35, scale + delta)).toFixed(2)));
+      const step = scale >= 5 ? 0.5 : scale >= 2 ? 0.25 : 0.12;
+      const delta = e.deltaY > 0 ? -step : step;
+      onScaleChange(Number(Math.min(10, Math.max(0.35, scale + delta)).toFixed(2)));
     };
 
     container.addEventListener('wheel', handleWheel, { passive: false });
@@ -298,9 +310,9 @@ export function PdfViewer({
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDraggingFile(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
-      onFileDropped(file);
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length > 0) {
+      onFilesDropped(files);
     }
   };
 
@@ -360,10 +372,12 @@ export function PdfViewer({
               shapeSettings={shapeSettings}
               textSettings={textSettings}
               stylusOnly={stylusOnly}
+              autoBeautify={autoBeautify}
               onSelectAnnotation={onSelectAnnotation}
               onAddAnnotation={onAddAnnotation}
               onUpdateAnnotation={onUpdateAnnotation}
               onReplacePageAnnotations={onReplacePageAnnotations}
+              onStrokeBeautified={onStrokeBeautified}
               onCaptured={onCaptured}
               registerPageElement={registerPageElement}
             />

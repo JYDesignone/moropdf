@@ -23,6 +23,7 @@ import {
   Triangle,
   Type,
   Undo2,
+  Wand2,
 } from 'lucide-react';
 import type {
   PageAnnotation,
@@ -41,6 +42,7 @@ interface FloatingToolbarProps {
   shapeSettings: ShapeSettings;
   textSettings: TextSettings;
   stylusOnly: boolean;
+  autoBeautify: boolean;
   canUndo: boolean;
   canRedo: boolean;
   hasAnnotationsOnCurrentPage: boolean;
@@ -50,6 +52,7 @@ interface FloatingToolbarProps {
   onUpdateShapeSettings: (next: Partial<ShapeSettings>) => void;
   onUpdateTextSettings: (next: Partial<TextSettings>) => void;
   onToggleStylusOnly: () => void;
+  onToggleAutoBeautify: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onClearPage: () => void;
@@ -65,11 +68,11 @@ const PEN_COLORS = [
 ];
 
 const HIGHLIGHTER_COLORS = [
-  { hex: '#facc15', label: 'Amarillo' },
-  { hex: '#68C934', label: 'Verde manzana' },
-  { hex: '#f472b6', label: 'Rosa' },
-  { hex: '#38bdf8', label: 'Celeste' },
-  { hex: '#fb923c', label: 'Naranja' },
+  { hex: '#fff000', label: 'Amarillo flúor' },
+  { hex: '#39ff14', label: 'Verde flúor' },
+  { hex: '#ff2a85', label: 'Rosa flúor' },
+  { hex: '#00e5ff', label: 'Celeste flúor' },
+  { hex: '#ff6b00', label: 'Naranja flúor' },
 ];
 
 const PEN_PRESETS = [
@@ -94,6 +97,7 @@ export function FloatingToolbar({
   shapeSettings,
   textSettings,
   stylusOnly,
+  autoBeautify,
   canUndo,
   canRedo,
   hasAnnotationsOnCurrentPage,
@@ -103,6 +107,7 @@ export function FloatingToolbar({
   onUpdateShapeSettings,
   onUpdateTextSettings,
   onToggleStylusOnly,
+  onToggleAutoBeautify,
   onUndo,
   onRedo,
   onClearPage,
@@ -348,6 +353,26 @@ export function FloatingToolbar({
               aria-label="Grosor del trazo"
             />
           </div>
+
+          {activeTool === 'pen' && (
+            <>
+              <div className="h-4 w-px bg-black/10 dark:bg-white/10" />
+              <button
+                type="button"
+                onClick={onToggleAutoBeautify}
+                aria-pressed={autoBeautify}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                  autoBeautify
+                    ? 'bg-[#68C934] text-[#0C1F04] shadow-xs'
+                    : 'bg-black/[0.06] text-neutral-600 hover:bg-black/10 dark:bg-white/[0.08] dark:text-neutral-300'
+                }`}
+                title="Mejora automáticamente curvas y reconoce formas (corazón, estrella, círculo, triángulo, rectángulo, línea)"
+              >
+                <Wand2 className="h-3 w-3" />
+                <span>Mejorar trazo</span>
+              </button>
+            </>
+          )}
         </>
       )}
 

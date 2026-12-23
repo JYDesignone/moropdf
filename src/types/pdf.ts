@@ -11,6 +11,8 @@ export type ToolType =
 
 export type ShapeKind = 'rect' | 'square' | 'circle' | 'triangle' | 'polygon';
 
+export type DocumentKind = 'pdf' | 'image' | 'web';
+
 export interface StrokePoint {
   /** Coordenada X normalizada [0, 1] respecto al ancho visual de la página */
   x: number;
@@ -76,6 +78,28 @@ export type SelectedAnnotationRef = {
   pageNumber: number;
   id: string;
 } | null;
+
+export interface DocumentTab {
+  id: string;
+  kind: DocumentKind;
+  title: string;
+  pdfBytes?: Uint8Array;
+  imageUrl?: string;
+  imageBytes?: Uint8Array;
+  imageMime?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  webUrl?: string;
+  htmlContent?: string;
+  currentPage: number;
+  totalPages: number;
+  scale: number;
+  hasAutoFitted?: boolean;
+  historyPast: AnnotationsByPage[];
+  annotations: AnnotationsByPage;
+  historyFuture: AnnotationsByPage[];
+  lastSavedAnnotations: AnnotationsByPage | null;
+}
 
 export interface PageMetrics {
   pageNumber: number;

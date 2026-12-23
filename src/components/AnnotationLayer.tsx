@@ -13,6 +13,7 @@ import type {
   ToolType,
 } from '../types/pdf';
 import { getShapeVertices, isPointOnShape } from '../utils/shapeGeometry';
+import { beautifyStroke } from '../utils/strokeBeautifier';
 import {
   getStrokeOutlinePoints,
   getSvgPathFromOutline,
@@ -32,10 +33,12 @@ interface AnnotationLayerProps {
   shapeSettings: ShapeSettings;
   textSettings: TextSettings;
   stylusOnly: boolean;
+  autoBeautify?: boolean;
   onSelectAnnotation: (ref: SelectedAnnotationRef) => void;
   onAddAnnotation: (pageNumber: number, annotation: PageAnnotation) => void;
   onUpdateAnnotation: (pageNumber: number, annotation: PageAnnotation) => void;
   onReplacePageAnnotations: (pageNumber: number, next: PageAnnotation[]) => void;
+  onStrokeBeautified?: (label: string) => void;
 }
 
 type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -63,10 +66,12 @@ export function AnnotationLayer({
   shapeSettings,
   textSettings,
   stylusOnly,
+  autoBeautify = false,
   onSelectAnnotation,
   onAddAnnotation,
   onUpdateAnnotation,
   onReplacePageAnnotations,
+  onStrokeBeautified,
 }: AnnotationLayerProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
@@ -343,7 +348,7 @@ export function AnnotationLayer({
       tool: isHighlighter ? 'highlighter' : 'pen',
       color: settings.color,
       size: settings.size,
-      opacity: isHighlighter ? 0.35 : 1,
+      opacity: isHighlighter ? 0.78 : 1,
       points: [pt],
     });
   };
@@ -443,7 +448,19 @@ export function AnnotationLayer({
     }
 
     if (draftStroke && draftStroke.points.length > 0) {
-      onAddAnnotation(pageNumber, draftStroke);
+      if (autoBeautify && draftStroke.tool === 'pen') {
+        const { stroke: polished, recognizedLabel } = beautifyStroke(
+          draftStroke,
+          baseWidth,
+          baseHeight
+        );
+        onAddAnnotation(pageNumber, polished);
+        if (recognizedLabel && onStrokeBeautified) {
+          onStrokeBeautified(recognizedLabel);
+        }
+      } else {
+        onAddAnnotation(pageNumber, draftStroke);
+      }
     }
     setDraftStroke(null);
   };

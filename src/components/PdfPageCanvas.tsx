@@ -29,13 +29,18 @@ interface PdfPageCanvasProps {
   shapeSettings: ShapeSettings;
   textSettings: TextSettings;
   stylusOnly: boolean;
+  autoBeautify: boolean;
   onSelectAnnotation: (ref: SelectedAnnotationRef) => void;
   onAddAnnotation: (pageNumber: number, annotation: PageAnnotation) => void;
   onUpdateAnnotation: (pageNumber: number, annotation: PageAnnotation) => void;
   onReplacePageAnnotations: (pageNumber: number, next: PageAnnotation[]) => void;
+  onStrokeBeautified?: (label: string) => void;
   onCaptured: (result: CaptureResult) => void;
   registerPageElement: (pageNumber: number, el: HTMLDivElement | null) => void;
 }
+
+const MAX_CANVAS_DIM = 4096;
+const MAX_CANVAS_PIXELS = 12_000_000;
 
 export function PdfPageCanvas({
   pdfDoc,
@@ -52,10 +57,12 @@ export function PdfPageCanvas({
   shapeSettings,
   textSettings,
   stylusOnly,
+  autoBeautify,
   onSelectAnnotation,
   onAddAnnotation,
   onUpdateAnnotation,
   onReplacePageAnnotations,
+  onStrokeBeautified,
   onCaptured,
   registerPageElement,
 }: PdfPageCanvasProps) {
@@ -83,17 +90,22 @@ export function PdfPageCanvas({
         if (!canvas) return;
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const viewport = page.getViewport({ scale });
+        const idealW = Math.max(1, baseWidth * scale * dpr);
+        const idealH = Math.max(1, baseHeight * scale * dpr);
+        const dimFactor = Math.min(1, MAX_CANVAS_DIM / Math.max(idealW, idealH));
+        const areaFactor = Math.min(
+          1,
+          Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, idealW * idealH))
+        );
+        const renderScale = scale * dpr * Math.min(dimFactor, areaFactor);
+        const viewport = page.getViewport({ scale: renderScale });
 
-        canvas.width = Math.max(1, Math.floor(viewport.width * dpr));
-        canvas.height = Math.max(1, Math.floor(viewport.height * dpr));
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
 
         renderTask = page.render({
           canvas,
           viewport,
-          transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
         });
 
         await renderTask.promise;
@@ -171,10 +183,12 @@ export function PdfPageCanvas({
         shapeSettings={shapeSettings}
         textSettings={textSettings}
         stylusOnly={stylusOnly}
+        autoBeautify={autoBeautify}
         onSelectAnnotation={onSelectAnnotation}
         onAddAnnotation={onAddAnnotation}
         onUpdateAnnotation={onUpdateAnnotation}
         onReplacePageAnnotations={onReplacePageAnnotations}
+        onStrokeBeautified={onStrokeBeautified}
       />
 
       <LaserOverlay

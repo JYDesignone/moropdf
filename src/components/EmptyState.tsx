@@ -1,9 +1,10 @@
 import { useState, type DragEvent } from 'react';
-import { FolderOpen, Keyboard, Sparkles, Upload } from 'lucide-react';
+import { FolderOpen, Globe, Keyboard, Sparkles, Upload } from 'lucide-react';
 
 interface EmptyStateProps {
   onOpenFileClick: () => void;
-  onFileSelected: (file: File) => void;
+  onOpenUrlClick: () => void;
+  onFilesSelected: (files: File[]) => void;
   onLoadSample: () => void;
   onOpenShortcuts: () => void;
   isLoadingSample: boolean;
@@ -11,7 +12,8 @@ interface EmptyStateProps {
 
 export function EmptyState({
   onOpenFileClick,
-  onFileSelected,
+  onOpenUrlClick,
+  onFilesSelected,
   onLoadSample,
   onOpenShortcuts,
   isLoadingSample,
@@ -34,9 +36,9 @@ export function EmptyState({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
-      onFileSelected(file);
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length > 0) {
+      onFilesSelected(files);
     }
   };
 
@@ -59,7 +61,7 @@ export function EmptyState({
               MoroPDF Studio
             </h1>
             <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-              Visor, anotación vectorial, figuras, texto y captura sobre PDF.
+              Abre varios PDFs, imágenes, archivos HTML o webs compatibles en pestañas.
             </p>
           </div>
 
@@ -87,30 +89,39 @@ export function EmptyState({
           </div>
 
           <p className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-            Arrastra un archivo PDF a esta mesa de trabajo
+            Arrastra uno o varios archivos (PDF, imágenes o HTML)
           </p>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            Tus archivos permanecen en tu Mac, Windows, iPad o iPhone sin subirse a internet.
+            También puedes pegar capturas con <strong>Cmd/Ctrl + V</strong> o abrir una URL web.
           </p>
 
-          <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={onOpenFileClick}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#68C934] px-5 py-2.5 text-sm font-semibold text-[#0C1F04] shadow-[0_8px_18px_-5px_rgba(104,201,52,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] transition hover:bg-[#57B825] active:scale-[0.98] sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#68C934] px-4 py-2.5 text-sm font-semibold text-[#0C1F04] shadow-[0_8px_18px_-5px_rgba(104,201,52,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] transition hover:bg-[#57B825] active:scale-[0.98]"
             >
               <FolderOpen className="h-4 w-4" />
-              Abrir archivo PDF
+              Abrir archivos
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenUrlClick}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-black/10 bg-[#1C1D1F] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-black active:scale-[0.98]"
+            >
+              <Globe className="h-4 w-4 text-[#68C934]" />
+              Página web (URL)
             </button>
 
             <button
               type="button"
               onClick={onLoadSample}
               disabled={isLoadingSample}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-black/10 bg-black/[0.04] px-5 py-2.5 text-sm font-medium text-neutral-800 transition hover:bg-black/[0.08] active:scale-[0.98] disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1] sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-black/10 bg-black/[0.04] px-4 py-2.5 text-sm font-medium text-neutral-800 transition hover:bg-black/[0.08] active:scale-[0.98] disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1]"
             >
               <Sparkles className="h-4 w-4 text-[#54AD24] dark:text-[#68C934]" />
-              {isLoadingSample ? 'Generando ejemplo...' : 'Probar con PDF de ejemplo'}
+              {isLoadingSample ? 'Generando...' : 'PDF de ejemplo'}
             </button>
           </div>
         </div>

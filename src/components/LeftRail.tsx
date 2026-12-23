@@ -1,6 +1,7 @@
 import {
   Crop,
   FolderOpen,
+  Globe,
   Keyboard,
   Maximize2,
   Minimize2,
@@ -18,6 +19,7 @@ interface LeftRailProps {
   theme: ThemeMode;
   onToggleSidebar: () => void;
   onOpenFileClick: () => void;
+  onOpenUrlClick: () => void;
   onToggleCapture: () => void;
   onOpenShortcuts: () => void;
   onToggleFullscreen: () => void;
@@ -32,6 +34,7 @@ export function LeftRail({
   theme,
   onToggleSidebar,
   onOpenFileClick,
+  onOpenUrlClick,
   onToggleCapture,
   onOpenShortcuts,
   onToggleFullscreen,
@@ -92,10 +95,21 @@ export function LeftRail({
           type="button"
           onClick={onOpenFileClick}
           className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition hover:bg-white/10 hover:text-white active:scale-95"
-          title="Abrir archivo PDF"
-          aria-label="Abrir archivo PDF"
+          title="Abrir PDF, imagen o HTML"
+          aria-label="Abrir archivo"
         >
           <FolderOpen className="h-4 w-4" />
+        </button>
+
+        {/* Abrir página web */}
+        <button
+          type="button"
+          onClick={onOpenUrlClick}
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition hover:bg-white/10 hover:text-white active:scale-95"
+          title="Abrir página web (URL)"
+          aria-label="Abrir página web"
+        >
+          <Globe className="h-4 w-4" />
         </button>
 
         {/* Herramienta Captura */}

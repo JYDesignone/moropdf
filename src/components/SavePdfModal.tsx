@@ -6,7 +6,7 @@ import {
   FolderOpen,
   X,
 } from 'lucide-react';
-import type { AnnotationsByPage } from '../types/pdf';
+import type { AnnotationsByPage, DocumentKind } from '../types/pdf';
 import {
   pickSaveDirectory,
   supportsDirectoryPicker,
@@ -18,6 +18,7 @@ type PageSelectionMode = 'all' | 'current' | 'custom';
 
 interface SavePdfModalProps {
   open: boolean;
+  documentKind: DocumentKind;
   originalFileName: string;
   totalPages: number;
   currentPage: number;
@@ -83,6 +84,7 @@ function formatPageSet(pages: Set<number>): string {
 
 export function SavePdfModal({
   open,
+  documentKind,
   originalFileName,
   totalPages,
   currentPage,
@@ -179,10 +181,18 @@ export function SavePdfModal({
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 id="save-modal-title" className="text-base font-semibold">
-              Guardar documento PDF
+              {documentKind === 'web'
+                ? 'Exportar anotaciones a PDF'
+                : documentKind === 'image'
+                  ? 'Guardar imagen anotada como PDF'
+                  : 'Guardar documento PDF'}
             </h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Elige qué páginas incluir y la ubicación donde deseas guardarlo.
+              {documentKind === 'web'
+                ? 'Por seguridad del navegador, solo se exportan tus trazos, figuras y textos sobre fondo blanco.'
+                : documentKind === 'image'
+                  ? 'Se generará un PDF con la imagen y todas tus anotaciones vectoriales encima.'
+                  : 'Elige qué páginas incluir y la ubicación donde deseas guardarlo.'}
             </p>
           </div>
           <button
@@ -213,7 +223,8 @@ export function SavePdfModal({
             />
           </div>
 
-          {/* Selección de páginas */}
+          {/* Selección de páginas (solo para PDF) */}
+          {documentKind === 'pdf' && (
           <div>
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Páginas a guardar ({selectedPages.length} de {totalPages})
@@ -324,6 +335,7 @@ export function SavePdfModal({
               </div>
             )}
           </div>
+          )}
 
           {/* Carpeta de destino */}
           <div>
